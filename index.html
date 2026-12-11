@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zamboanga Peninsula Moto-Rider Road &amp; Air Watch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #eef1f4;
+      --surface: #ffffff;
+      --header-bg: #111827;
+      --header-ink: #f9fafb;
+      --ink: #111827;
+      --muted: #4b5563;
+      --border: #d1d5db;
+      --amber: #d97706;
+      --blue: #0284c7;
+      --emerald: #059669;
+      --crimson: #dc2626;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 22px 18px 40px;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Moto Telemetry Header */
+    .topbar {
+      background: var(--header-bg);
+      color: var(--header-ink);
+      padding: 20px 24px;
+      border-radius: 10px;
+      border-bottom: 4px solid var(--amber);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .badge {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #fbbf24;
+      margin: 0 0 6px;
+    }
+
+    h1 {
+      font-family: "Chakra Petch", sans-serif;
+      font-size: 1.65rem;
+      letter-spacing: 0.01em;
+      margin: 0;
+    }
+
+    .sub {
+      font-size: 0.86rem;
+      color: #9ca3af;
+      margin: 4px 0 0;
+    }
+
+    .route-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 260px;
+    }
+
+    .route-box label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #d1d5db;
+    }
+
+    select {
+      padding: 9px 12px;
+      font-family: "Inter", sans-serif;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: #111827;
+      background: #f9fafb;
+      border: 2px solid #fbbf24;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    /* Live Rider Telemetry Strip */
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 18px;
+    }
+
+    .stat-label {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-family: "Chakra Petch", sans-serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stat-hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    #error {
+      display: none;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #f87171;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    /* Charts Layout */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .chart-panel {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px 18px;
+    }
+
+    .chart-panel.wide {
+      grid-column: 1 / -1;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #e5e7eb;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .panel-head strong {
+      color: var(--amber);
+    }
+
+    .canvas-tall {
+      position: relative;
+      height: 290px;
+      width: 100%;
+    }
+
+    .canvas-med {
+      position: relative;
+      height: 260px;
+      width: 100%;
+    }
+
+    footer {
+      margin-top: 20px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    @media (max-width: 780px) {
+      .telemetry-grid { grid-template-columns: 1fr; }
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <p class="badge" id="coordBadge">7.78°N, 122.59°E · Zamboanga Peninsula Highway Telemetry</p>
+        <h1 id="pageTitle">Moto-Rider Road &amp; Air Watch: Ipil</h1>
+        <p class="sub">7-Day Asphalt Rain, Crosswind Gusts, Visor Visibility &amp; Roadside Dust Monitor</p>
+      </div>
+      <div class="route-box">
+        <label for="hubSelect">Select Highway Stop / City</label>
+        <select id="hubSelect">
+          <option value="7.78,122.59,Ipil (Zamboanga Sibugay)">Ipil (Zamboanga Sibugay)</option>
+          <option value="6.92,122.08,Zamboanga City">Zamboanga City</option>
+          <option value="7.83,123.44,Pagadian City">Pagadian City</option>
+          <option value="8.59,123.34,Dipolog City">Dipolog City</option>
+        </select>
+      </div>
+    </header>
+
+    <section class="telemetry-grid" aria-label="24-Hour Rider Safety Summary">
+      <div class="stat-card">
+        <div class="stat-label">Next 24h Rain &amp; Peak Gust</div>
+        <div class="stat-value" id="kpiWeather">—</div>
+        <div class="stat-hint" id="kpiWeatherNote">Checking asphalt &amp; crosswind risk...</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Minimum Road Visibility (24h)</div>
+        <div class="stat-value" id="kpiVisibility">—</div>
+        <div class="stat-hint" id="kpiVisNote">Checking fog &amp; heavy rain visibility...</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Peak Roadside Dust / PM10</div>
+        <div class="stat-value" id="kpiAir">—</div>
+        <div class="stat-hint" id="kpiAirNote">Checking mask &amp; air-filter status...</div>
+      </div>
+    </section>
+
+    <p id="error" role="alert"></p>
+
+    <main class="charts-grid">
+      <section class="chart-panel wide">
+        <div class="panel-head">
+          <strong>01 · Traction &amp; Crosswind Stability</strong>
+          <span>Open-Meteo Weather Forecast · Asia/Manila</span>
+        </div>
+        <div class="canvas-tall">
+          <canvas id="roadWeatherChart"></canvas>
+        </div>
+      </section>
+
+      <section class="chart-panel">
+        <div class="panel-head">
+          <strong>02 · Highway Visor Visibility</strong>
+          <span>Transformed Meters → km</span>
+        </div>
+        <div class="canvas-med">
+          <canvas id="visibilityChart"></canvas>
+        </div>
+      </section>
+
+      <section class="chart-panel">
+        <div class="panel-head">
+          <strong>03 · Roadside Exhaust &amp; Dust</strong>
+          <span>Open-Meteo Air Quality</span>
+        </div>
+        <div class="canvas-med">
+          <canvas id="airQualityChart"></canvas>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span id="footerStation">Active Hub: Ipil, Zamboanga Sibugay (Lat 7.78, Lon 122.59)</span>
+      <span>APIs: api.open-meteo.com &amp; air-quality-api.open-meteo.com</span>
+    </footer>
+  </div>
+
+  <script>
+    let roadWeatherChart, visibilityChart, airQualityChart;
+
+    Chart.defaults.font.family = "'Inter', sans-serif";
+    Chart.defaults.color = "#374151";
+
+    function showError(message) {
+      const box = document.getElementById("error");
+      if (message) {
+        box.textContent = message;
+        box.style.display = "block";
+      } else {
+        box.textContent = "";
+        box.style.display = "none";
+      }
+    }
+
+    function getJSON(url) {
+      return fetch(url).then(response => {
+        if (!response.ok) {
+          throw new Error(`${url.split("/")[2]} returned HTTP ${response.status}`);
+        }
+        return response.json();
+      });
+    }
+
+    function updateTelemetryKPIs(wx, aq, visibilityKm) {
+      const next24Rain = wx.hourly.precipitation.slice(0, 24).reduce((sum, v) => sum + (v || 0), 0);
+      const next24Gust = Math.max(...wx.hourly.wind_gusts_10m.slice(0, 24));
+      const min24Vis = Math.min(...visibilityKm.slice(0, 24));
+      const peak24Pm10 = Math.max(...aq.hourly.pm10.slice(0, 24));
+      const peak24Dust = Math.max(...aq.hourly.dust.slice(0, 24));
+
+      document.getElementById("kpiWeather").textContent = `${next24Rain.toFixed(1)} mm · ${next24Gust.toFixed(0)} km/h`;
+      document.getElementById("kpiWeatherNote").textContent =
+        next24Rain >= 5 || next24Gust >= 40
+          ? "Pack rain gear & watch crosswinds on open highways"
+          : "Dry grip & steady crosswinds for riding";
+
+      document.getElementById("kpiVisibility").textContent = `${min24Vis.toFixed(1)} km`;
+      document.getElementById("kpiVisNote").textContent =
+        min24Vis < 5
+          ? "Low visibility ahead: use clear visor & low-beam lights"
+          : "Clear sightlines along highway stretches";
+
+      document.getElementById("kpiAir").textContent = `${peak24Pm10.toFixed(1)} µg/m³`;
+      document.getElementById("kpiAirNote").textContent =
+        peak24Pm10 >= 40 || peak24Dust >= 30
+          ? "Dusty air: wear balaclava/mask & check air filter"
+          : "Clean roadside air quality for open-face riding";
+    }
+
+    function drawCharts(wx, aq, cityName) {
+      const weatherTimes = wx.hourly.time.map(ts => ts.replace("T", " "));
+      const visibilityKm = wx.hourly.visibility.map(meters => Number((meters / 1000).toFixed(2)));
+      const airTimes = aq.hourly.time.map(ts => ts.replace("T", " "));
+
+      if (roadWeatherChart) roadWeatherChart.destroy();
+      roadWeatherChart = new Chart(document.getElementById("roadWeatherChart"), {
+        data: {
+          labels: weatherTimes,
+          datasets: [
+            {
+              type: "line",
+              label: "Wind Gusts (km/h)",
+              data: wx.hourly.wind_gusts_10m,
+              borderColor: "#d97706",
+              backgroundColor: "rgba(217, 119, 6, 0.12)",
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.25,
+              yAxisID: "y"
+            },
+            {
+              type: "bar",
+              label: "Precipitation (mm)",
+              data: wx.hourly.precipitation,
+              backgroundColor: "#0284c7",
+              borderRadius: 2,
+              yAxisID: "y1"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            title: {
+              display: true,
+              align: "start",
+              text: `7-Day Hourly Wind Gusts & Rainfall — ${cityName}`,
+              font: { size: 13, weight: "600" }
+            },
+            legend: { align: "start" }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              title: { display: true, text: "Date & Time (Asia/Manila)" },
+              ticks: { maxTicksLimit: 12, font: { family: "'JetBrains Mono', monospace", size: 10 } }
+            },
+            y: {
+              position: "left",
+              beginAtZero: true,
+              title: { display: true, text: "Wind Gusts (km/h)" }
+            },
+            y1: {
+              position: "right",
+              beginAtZero: true,
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: "Precipitation (mm)" }
+            }
+          }
+        }
+      });
+
+      if (visibilityChart) visibilityChart.destroy();
+      visibilityChart = new Chart(document.getElementById("visibilityChart"), {
+        type: "line",
+        data: {
+          labels: weatherTimes,
+          datasets: [
+            {
+              label: "Road Visibility (km)",
+              data: visibilityKm,
+              borderColor: "#059669",
+              backgroundColor: "rgba(5, 150, 105, 0.12)",
+              fill: true,
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            title: {
+              display: true,
+              align: "start",
+              text: `7-Day Highway Visibility (km) — ${cityName}`,
+              font: { size: 13, weight: "600" }
+            },
+            legend: { align: "start" }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              title: { display: true, text: "Date & Time (Asia/Manila)" },
+              ticks: { maxTicksLimit: 7, font: { family: "'JetBrains Mono', monospace", size: 10 } }
+            },
+            y: {
+              beginAtZero: true,
+              title: { display: true, text: "Visibility (km)" }
+            }
+          }
+        }
+      });
+
+      if (airQualityChart) airQualityChart.destroy();
+      airQualityChart = new Chart(document.getElementById("airQualityChart"), {
+        type: "line",
+        data: {
+          labels: airTimes,
+          datasets: [
+            {
+              label: "PM10 Coarse Particles (µg/m³)",
+              data: aq.hourly.pm10,
+              borderColor: "#dc2626",
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.25
+            },
+            {
+              label: "PM2.5 Exhaust Particles (µg/m³)",
+              data: aq.hourly.pm2_5,
+              borderColor: "#4f46e5",
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.25
+            },
+            {
+              label: "Road Dust (µg/m³)",
+              data: aq.hourly.dust,
+              borderColor: "#b45309",
+              borderDash: [4, 3],
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            title: {
+              display: true,
+              align: "start",
+              text: `Hourly Roadside Particulates & Dust — ${cityName}`,
+              font: { size: 13, weight: "600" }
+            },
+            legend: { align: "start" }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              title: { display: true, text: "Date & Time (Asia/Manila)" },
+              ticks: { maxTicksLimit: 7, font: { family: "'JetBrains Mono', monospace", size: 10 } }
+            },
+            y: {
+              beginAtZero: true,
+              title: { display: true, text: "Concentration (µg/m³)" }
+            }
+          }
+        }
+      });
+
+      updateTelemetryKPIs(wx, aq, visibilityKm);
+    }
+
+    function loadMotoTelemetry(selection) {
+      const [lat, lon, cityName] = selection.split(",");
+      document.getElementById("pageTitle").textContent = `Moto-Rider Road & Air Watch: ${cityName}`;
+      document.getElementById("coordBadge").textContent = `${lat}°N, ${lon}°E · Zamboanga Peninsula Highway Telemetry`;
+      document.getElementById("footerStation").textContent = `Active Hub: ${cityName} (Lat ${lat}, Lon ${lon})`;
+      showError("");
+
+      const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=precipitation,wind_gusts_10m,visibility&timezone=Asia/Manila`;
+      const airUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=pm10,pm2_5,dust&timezone=Asia/Manila`;
+
+      Promise.all([getJSON(weatherUrl), getJSON(airUrl)])
+        .then(([weatherData, airData]) => {
+          drawCharts(weatherData, airData, cityName);
+        })
+        .catch(err => {
+          showError("Could not load rider road & air telemetry: " + err.message);
+        });
+    }
+
+    const hubSelect = document.getElementById("hubSelect");
+    hubSelect.addEventListener("change", e => loadMotoTelemetry(e.target.value));
+    loadMotoTelemetry(hubSelect.value);
+  </script>
+</body>
+</html>
